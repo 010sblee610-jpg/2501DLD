@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>당직(CQ) 배치 시스템 · 2501st DLD</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0A1520;min-height:100vh}
+body{font-family:'Courier New',Consolas,monospace;color:#E0E8F4;padding:0 0 40px}
+
+.hdr{background:#0D1B2A;border-bottom:3px solid #CC1B1B;padding:20px 20px 18px}
+.hdr-title{font-size:clamp(18px,5vw,26px);font-weight:bold;letter-spacing:3px;text-transform:uppercase;color:#F0F0F0}
+.hdr-sub{font-size:clamp(11px,3vw,14px);letter-spacing:2px;color:#CC1B1B;text-transform:uppercase;margin-top:5px}
+.hdr-unit{font-size:clamp(10px,2.5vw,12px);color:#6B84A0;letter-spacing:1px;margin-top:4px}
+
+.body{padding:14px}
+
+.section{background:#111F30;border:1px solid rgba(204,27,27,0.22);border-radius:8px;padding:16px;margin-bottom:12px}
+.sec-lbl{font-size:clamp(13px,4vw,16px);letter-spacing:2px;text-transform:uppercase;color:#CC1B1B;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(204,27,27,0.2);font-weight:bold}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fld label{font-size:clamp(10px,3vw,13px);letter-spacing:1px;text-transform:uppercase;color:#5A7A9A;display:block;margin-bottom:6px}
+
+select,textarea{width:100%;background:#0A1520;color:#E0E8F4;border:1px solid rgba(204,27,27,0.28);border-radius:4px;padding:10px 12px;font-family:'Courier New',monospace;font-size:clamp(14px,4vw,16px);-webkit-appearance:none;appearance:none}
+select:focus,textarea:focus{outline:none;border-color:#CC1B1B}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23CC1B1B' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+select option{background:#0A1520}
+textarea{resize:vertical;min-height:300px;line-height:2.1}
+
+.tag-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-block;font-size:clamp(13px,3.5vw,15px);padding:6px 14px;border-radius:3px;cursor:pointer;letter-spacing:1px;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.tag.on{background:rgba(204,27,27,0.16);color:#FF9999;border:1px solid rgba(204,27,27,0.38)}
+.tag.off{background:rgba(10,21,32,.5);color:#3A5060;border:1px solid rgba(58,80,96,0.25);text-decoration:line-through}
+
+.btn-gen{width:100%;background:#CC1B1B;color:#fff;border:none;border-radius:6px;padding:16px;font-family:'Courier New',monospace;font-size:clamp(14px,4vw,16px);letter-spacing:4px;text-transform:uppercase;cursor:pointer;font-weight:bold;margin-top:4px;transition:background .15s;-webkit-tap-highlight-color:transparent}
+.btn-gen:active{background:#AA1010;transform:scale(0.98)}
+
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{background:#0A1520;border:1px solid rgba(204,27,27,0.22);border-radius:6px;padding:12px 8px;text-align:center}
+.stat-n{font-size:clamp(22px,6vw,30px);font-weight:bold;color:#CC1B1B}
+.stat-l{font-size:clamp(9px,2.5vw,12px);letter-spacing:1px;text-transform:uppercase;color:#5A7A9A;margin-top:3px}
+
+.cal-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.cal{width:100%;border-collapse:collapse;font-size:clamp(11px,3vw,14px);min-width:320px}
+table.cal th{background:#0A1520;color:#5A7A9A;font-size:clamp(10px,2.8vw,13px);letter-spacing:1px;text-transform:uppercase;padding:9px 2px;text-align:center;border:1px solid rgba(204,27,27,0.13)}
+table.cal th.sun{color:#CC5555}
+table.cal th.sat{color:#4488CC}
+table.cal td{vertical-align:top;border:1px solid rgba(204,27,27,0.13);padding:5px 4px;height:60px;width:14.28%;background:#111F30}
+table.cal td.empty{background:#0A1520}
+table.cal td .dn{font-size:clamp(11px,3vw,13px);color:#5A7A9A;font-weight:bold;margin-bottom:2px}
+table.cal td.sun .dn{color:#CC5555}
+table.cal td.sat .dn{color:#4488CC}
+table.cal td .pname{background:rgba(204,27,27,0.18);color:#FF9999;font-size:clamp(9px,2.5vw,12px);font-weight:bold;padding:1px 4px;border-radius:2px;display:block;margin-top:2px;border-left:2px solid #CC1B1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.actions{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.btn-sec{background:transparent;color:#CC1B1B;border:1px solid rgba(204,27,27,0.38);border-radius:4px;padding:11px 18px;font-family:'Courier New',monospace;font-size:clamp(11px,3.5vw,13px);letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;flex:1;min-width:120px;text-align:center}
+.btn-sec:active{background:rgba(204,27,27,0.15)}
+
+.dist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.dist-item{background:#0A1520;border:1px solid rgba(204,27,27,0.14);border-radius:3px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center}
+.dist-name{font-size:clamp(12px,3.5vw,14px);color:#7B9BB5}
+.dist-cnt{font-size:clamp(12px,3.5vw,14px);color:#CC1B1B;font-weight:bold}
+
+.err{font-size:13px;color:#FF6666;margin-top:8px;padding:8px 10px;background:rgba(204,27,27,0.1);border-radius:3px;border-left:3px solid #CC1B1B}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-title">당직(CQ) 배치 시스템</div>
+  <div class="hdr-sub">Charge of Quarters Scheduler</div>
+  <div class="hdr-unit">2501st DLD · ROK GOC · 8TH U.S. ARMY</div>
+</div>
+
+<div class="body">
+  <div class="section">
+    <div class="sec-lbl">배치 기간 설정</div>
+    <div class="row2">
+      <div class="fld"><label>연도</label><select id="year"></select></div>
+      <div class="fld"><label>월</label><select id="month"></select></div>
+    </div>
+    <div class="row2">
+      <div class="fld"><label>최소 당직 횟수</label>
+        <select id="minD"><option value="1">1회</option><option value="2" selected>2회</option><option value="3">3회</option></select>
+      </div>
+      <div class="fld"><label>최대 당직 횟수</label>
+        <select id="maxD"><option value="2">2회</option><option value="3" selected>3회</option><option value="4">4회</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-lbl">인원 명단</div>
+    <textarea id="names">고도연
+김동현
+김보민
+김성빈
+도한빈
+Liu
+Mitchem
+방찬진
+신병1
+신병2
+신병3
+신현진
+이예도
+이승빈
+이윤서
+이종헌
+임시안
+조성민
+지승훈</textarea>
+    <div id="err" style="display:none"></div>
+  </div>
+
+  <div class="section" id="tagSection" style="display:none">
+    <div class="sec-lbl">인원 선택 (탭하면 제외)</div>
+    <div class="tag-wrap" id="tags"></div>
+  </div>
+
+  <button class="btn-gen" id="genBtn">▶ 당직 배치 생성</button>
+
+  <div id="result" style="display:none;margin-top:12px">
+    <div class="section">
+      <div class="sec-lbl">배치 요약</div>
+      <div class="stat-row" id="stats"></div>
+    </div>
+    <div class="section">
+      <div class="sec-lbl">월간 당직 달력</div>
+      <div class="cal-scroll" id="cal"></div>
+    </div>
+    <div class="actions">
+      <button class="btn-sec" id="dlBtn">↓ 엑셀 다운로드</button>
+      <button class="btn-sec" id="reBtn">⟳ 재배치</button>
+    </div>
+    <div class="section">
+      <div class="sec-lbl">인원별 당직 현황</div>
+      <div class="dist-grid" id="dist"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var lastSched=null,lastMeta=null,excluded=new Set();
+  var ysel=document.getElementById('year'),msel=document.getElementById('month'),now=new Date();
+  for(var y=now.getFullYear()-1;y<=now.getFullYear()+2;y++){var o=document.createElement('option');o.value=y;o.textContent=y+'년';if(y===now.getFullYear())o.selected=true;ysel.appendChild(o);}
+  var mn=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  for(var m=1;m<=12;m++){var o2=document.createElement('option');o2.value=m;o2.textContent=mn[m-1];if(m===now.getMonth()+1)o2.selected=true;msel.appendChild(o2);}
+  document.getElementById('names').addEventListener('input',renderTags);
+  renderTags();
+
+  function getNames(){return document.getElementById('names').value.split('\n').map(function(s){return s.trim();}).filter(function(s){return s.length>0;});}
+  function getActive(){return getNames().filter(function(n){return !excluded.has(n);});}
+  function renderTags(){
+    var names=getNames(),ts=document.getElementById('tagSection'),tc=document.getElementById('tags');
+    tc.innerHTML='';
+    if(names.length===0){ts.style.display='none';return;}
+    ts.style.display='block';
+    names.forEach(function(n){var s=document.createElement('span');s.className='tag '+(excluded.has(n)?'off':'on');s.textContent=n;s.addEventListener('click',function(){if(excluded.has(n))excluded.delete(n);else excluded.add(n);renderTags();});tc.appendChild(s);});
+  }
+  function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function daysInMonth(y,m){return new Date(y,m,0).getDate();}
+  function assignDuties(names,year,month,total,minD,maxD){
+    var sched={};for(var d=1;d<=total;d++)sched[d]=[];
+    var n=names.length,base=Math.floor(total/n),extra=total%n;
+    var targets=names.map(function(_,i){return Math.max(minD,Math.min(maxD,base+(i<extra?1:0)));});
+    var sum=targets.reduce(function(a,b){return a+b;},0),iter=0;
+    while(sum>total&&iter++<2000){for(var i=targets.length-1;i>=0&&sum>total;i--){if(targets[i]>Math.max(1,minD)){targets[i]--;sum--;}}}
+    iter=0;
+    while(sum<total&&iter++<2000){for(var i=0;i<targets.length&&sum<total;i++){if(targets[i]<maxD){targets[i]++;sum++;}}}
+    var pairs=shuffle(names.map(function(n,i){return{name:n,t:targets[i]};}));
+    var days=shuffle(Array.from({length:total},function(_,i){return i+1;}));
+    var idx=0;
+    pairs.forEach(function(p){for(var i=0;i<p.t&&idx<days.length;i++,idx++){sched[days[idx]].push(p.name);}});
+    return sched;
+  }
+  function doGenerate(){
+    var errEl=document.getElementById('err');errEl.style.display='none';
+    var names=getActive();
+    if(names.length<2){errEl.textContent='인원이 2명 이상이어야 합니다.';errEl.style.display='block';errEl.className='err';return;}
+    var year=parseInt(ysel.value),month=parseInt(msel.value);
+    var minD=parseInt(document.getElementById('minD').value),maxD=parseInt(document.getElementById('maxD').value);
+    if(minD>maxD){errEl.textContent='최소 횟수가 최대 횟수보다 클 수 없습니다.';errEl.style.display='block';errEl.className='err';return;}
+    var total=daysInMonth(year,month);
+    if(total>names.length*maxD){errEl.textContent='인원('+names.length+'명)×최대('+maxD+'회)='+names.length*maxD+'일 < 해당월('+total+'일).';errEl.style.display='block';errEl.className='err';return;}
+    var sched=assignDuties(names,year,month,total,minD,maxD);
+    lastSched=sched;lastMeta={names:names,year:year,month:month,total:total};
+    renderCal(sched,year,month,total);renderStats(sched,names);renderDist(sched,names);
+    document.getElementById('result').style.display='block';
+    document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function renderCal(sched,year,month,total){
+    var fd=new Date(year,month-1,1).getDay(),html='<table class="cal"><tr>';
+    ['일','월','화','수','목','금','토'].forEach(function(d,i){html+='<th class="'+(i===0?'sun':i===6?'sat':'')+'">'+d+'</th>';});
+    html+='</tr><tr>';
+    for(var i=0;i<fd;i++)html+='<td class="empty"></td>';
+    var col=fd;
+    for(var d=1;d<=total;d++){
+      var dow=(fd+d-1)%7,cls=dow===0?'sun':dow===6?'sat':'';
+      var ph=(sched[d]||[]).map(function(p){return'<span class="pname">'+p+'</span>';}).join('');
+      html+='<td class="'+cls+'"><div class="dn">'+d+'</div>'+ph+'</td>';
+      col++;if(col%7===0&&d<total)html+='</tr><tr>';
+    }
+    var rem=col%7;if(rem!==0)for(var i=0;i<7-rem;i++)html+='<td class="empty"></td>';
+    document.getElementById('cal').innerHTML=html+'</tr></table>';
+  }
+  function getCounts(sched,names){var c={};names.forEach(function(n){c[n]=0;});Object.values(sched).forEach(function(ps){ps.forEach(function(p){c[p]=(c[p]||0)+1;});});return c;}
+  function renderStats(sched,names){
+    var covered=Object.keys(sched).filter(function(d){return sched[d].length>0;}).length;
+    var c=getCounts(sched,names),vals=Object.values(c),avg=(vals.reduce(function(a,b){return a+b;},0)/vals.length).toFixed(1);
+    document.getElementById('stats').innerHTML='<div class="stat-box"><div class="stat-n">'+names.length+'</div><div class="stat-l">배치 인원</div></div><div class="stat-box"><div class="stat-n">'+covered+'</div><div class="stat-l">당직 배정일</div></div><div class="stat-box"><div class="stat-n">'+avg+'</div><div class="stat-l">1인 평균</div></div>';
+  }
+  function renderDist(sched,names){var c=getCounts(sched,names);document.getElementById('dist').innerHTML=names.map(function(n){return'<div class="dist-item"><span class="dist-name">'+n+'</span><span class="dist-cnt">'+c[n]+'회</span></div>';}).join('');}
+  function doDownload(){
+    if(!lastSched||!lastMeta)return;
+    var s=lastSched,m=lastMeta,fd=new Date(m.year,m.month-1,1).getDay(),wb=XLSX.utils.book_new();
+    var aoa=[[m.year+'년 '+m.month+'월 당직(CQ) 배치표','','','','','',''],['일(SUN)','월(MON)','화(TUE)','수(WED)','목(THU)','금(FRI)','토(SAT)']];
+    var row=new Array(7).fill('');
+    for(var d=1;d<=m.total;d++){var dow=(fd+d-1)%7,people=s[d]||[];row[dow]=d+(people.length>0?'\n'+people.join(', '):'');if(dow===6||d===m.total){aoa.push(row.slice());row=new Array(7).fill('');}}
+    var ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=Array(7).fill({wch:16});var rh=[{hpt:22},{hpt:18}];for(var i=0;i<8;i++)rh.push({hpt:54});
+    ws['!rows']=rh;ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}}];
+    XLSX.utils.book_append_sheet(wb,ws,m.month+'월 당직표');
+    var c=getCounts(s,m.names),aoa2=[['이름','당직 횟수','당직일']];
+    m.names.forEach(function(n){var days=Object.keys(s).filter(function(d){return s[d].includes(n);}).sort(function(a,b){return+a-+b;});aoa2.push([n,c[n],days.join(', ')+'일']);});
+    var ws2=XLSX.utils.aoa_to_sheet(aoa2);ws2['!cols']=[{wch:12},{wch:10},{wch:40}];
+    XLSX.utils.book_append_sheet(wb,ws2,'인원별 현황');
+    XLSX.writeFile(wb,m.year+'년_'+m.month+'월_당직표_2501DLD.xlsx');
+  }
+  document.getElementById('genBtn').addEventListener('click',doGenerate);
+  document.getElementById('dlBtn').addEventListener('click',doDownload);
+  document.getElementById('reBtn').addEventListener('click',doGenerate);
+})();
+</script>
+</body>
+</html>
